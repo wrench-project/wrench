@@ -714,6 +714,8 @@ void SimpleStorageServiceFunctionalTest::do_BasicFunctionality_test(sg_size_t bu
     ASSERT_NO_THROW(storage_service_1000->createFile(file_500));
 
     ASSERT_NO_THROW(file_registry_service->addEntry(wrench::FileLocation::LOCATION(storage_service_1000, file_1)));
+    ASSERT_NO_THROW(file_registry_service->removeEntry(wrench::FileLocation::LOCATION(storage_service_1000, file_10)));
+    ASSERT_NO_THROW(file_registry_service->addEntry(wrench::FileLocation::LOCATION(storage_service_1000, file_10)));
     ASSERT_NO_THROW(file_registry_service->addEntry(wrench::FileLocation::LOCATION(storage_service_1000, file_10)));
     ASSERT_NO_THROW(file_registry_service->addEntry(wrench::FileLocation::LOCATION(storage_service_1000, file_100)));
     ASSERT_NO_THROW(file_registry_service->addEntry(wrench::FileLocation::LOCATION(storage_service_1000, file_500)));

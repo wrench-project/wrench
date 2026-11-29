@@ -1726,6 +1726,15 @@ private:
 
         // Create a compound job
         auto job = job_manager->createCompoundJob("my_job");
+        try {
+            auto bogus = job->addFileCopyAction("my_file_copy",
+                                             wrench::FileLocation::LOCATION(this->test->storage_service1, this->test->input_file),
+                                             wrench::FileLocation::SCRATCH(this->test->output_file));
+            throw std::runtime_error("Shouldn't be able to add a FileCopyAction where both locations are for a different file");
+        } catch (const std::invalid_argument &ignore) {
+            //     expected
+        }
+
         auto action = job->addFileCopyAction("my_file_copy",
                                              wrench::FileLocation::LOCATION(this->test->storage_service1, this->test->input_file),
                                              wrench::FileLocation::SCRATCH(this->test->input_file));
