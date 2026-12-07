@@ -183,17 +183,22 @@ namespace wrench {
             auto task = workflow->addTask(task_id, 0.0, 1, 1, 0.0);
 
             if (task_spec.contains("inputFiles")) {
-                for (auto const& f : task_spec.at("inputFiles")) {
-                    auto file = Simulation::getFileByID(f);
-                    task->addInputFile(file);
-                    //                    std::cerr << "  ADDED INPUT FILE: " << file->getID() << "\n";
+                std::unordered_set<std::string> seen;
+                for (const auto& f : task_spec.at("inputFiles")) {
+                    const auto file_id = f.get<std::string>();
+                    if (seen.insert(file_id).second) {
+                        task->addInputFile(Simulation::getFileByID(file_id));
+                    }
                 }
             }
+
             if (task_spec.contains("outputFiles")) {
-                for (auto const& f : task_spec.at("outputFiles")) {
-                    auto file = Simulation::getFileByID(f);
-                    task->addOutputFile(file);
-                    //                    std::cerr << "  ADDED OUTPUT FILE: " << file->getID() << "\n";
+                std::unordered_set<std::string> seen;
+                for (const auto& f : task_spec.at("outputFiles")) {
+                    const auto file_id = f.get<std::string>();
+                    if (seen.insert(file_id).second) {
+                        task->addOutputFile(Simulation::getFileByID(file_id));
+                    }
                 }
             }
         }
