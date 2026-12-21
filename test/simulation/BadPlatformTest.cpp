@@ -21,6 +21,7 @@ class BadPlatformTest : public ::testing::Test {
 public:
     void do_badPlatformFileTest_test();
     void do_badPlatformTest_test(std::string xml);
+    void do_fsmodStorageDisksTest_test(bool register_file_system);
 
 protected:
     std::string bad_format_xml = "<?xml version='1.0'?>"
@@ -185,6 +186,56 @@ void BadPlatformTest::do_badPlatformTest_test(std::string xml) {
     fclose(platform_file);
     ASSERT_THROW(simulation->instantiatePlatform(platform_file_path), std::invalid_argument);
 
+
+    for (int i = 0; i < argc; i++)
+        free(argv[i]);
+    free(argv);
+}
+
+
+/**********************************************************************/
+/**                   FSMOD STORAGE DISKS TEST                       **/
+/**********************************************************************/
+
+// The disks of an FSMod storage on which a registered file system mounts a partition are not managed by WRENCH: they
+// can have no mount point (and so are all seen as mounted at "/"). If no file system uses them, they are regular WRENCH
+// disks, and the platform is invalid.
+TEST_F(BadPlatformTest, FsmodStorageDisks) {
+    DO_TEST_WITH_FORK_ONE_ARG(do_fsmodStorageDisksTest_test, true);
+    DO_TEST_WITH_FORK_ONE_ARG(do_fsmodStorageDisksTest_test, false);
+}
+
+void BadPlatformTest::do_fsmodStorageDisksTest_test(bool register_file_system) {
+
+    // Create and initialize a simulation
+    auto simulation = wrench::Simulation::createSimulation();
+    int argc = 1;
+    auto argv = static_cast<char**>(calloc(argc, sizeof(char*)));
+    argv[0] = strdup("unit_test");
+
+    ASSERT_NO_THROW(simulation->init(&argc, argv));
+
+    auto platform_creator = [register_file_system]() {
+        auto *zone = simgrid::s4u::Engine::get_instance()->get_netzone_root()->add_netzone_full("zone");
+        auto *host = zone->add_host("StorageHost", "1Gf");
+        std::vector<simgrid::s4u::Disk *> disks;
+        for (int i = 0; i < 3; i++) {
+            disks.push_back(host->add_disk("disk" + std::to_string(i), "100MBps", "100MBps"));
+        }
+        auto storage = simgrid::fsmod::JBODStorage::create("jbod", disks);
+        if (register_file_system) {
+            auto file_system = simgrid::fsmod::FileSystem::create("fs");
+            file_system->mount_partition("/jbod/", storage, "1TB");
+            simgrid::fsmod::FileSystem::register_file_system(zone, file_system);
+        }
+        zone->seal();
+    };
+
+    if (register_file_system) {
+        ASSERT_NO_THROW(simulation->instantiatePlatform(platform_creator));
+    } else {
+        ASSERT_THROW(simulation->instantiatePlatform(platform_creator), std::invalid_argument);
+    }
 
     for (int i = 0; i < argc; i++)
         free(argv[i]);

@@ -30,7 +30,9 @@
 #include "wrench/util/MessageManager.h"
 #endif
 
+#include <functional>
 #include <memory>
+#include <set>
 #include <utility>
 #include <fstream>
 
@@ -1495,25 +1497,47 @@ namespace wrench {
             S4U_Simulation::getHostMemoryCapacity(h);
         }
 
-        // Check Disk Capacities
-        for (auto const &h: hostnames) {
-            auto disks = S4U_Simulation::getDisks(h);
-            for (auto const &d: disks) {
-                S4U_Simulation::getDiskCapacity(h, d);
+        // Disks that belong to an FSMod storage on which a file system (registered on a netzone) mounts a partition.
+        // Such a storage is only seen as a whole, through its file system: its disks are not managed by WRENCH, and
+        // their (lack of) mount points must not be checked.
+        std::set<const simgrid::s4u::Disk *> fsmod_disks;
+        std::function<void(const simgrid::s4u::NetZone *)> collect_fsmod_disks = [&](const simgrid::s4u::NetZone *netzone) {
+            for (auto const &[name, file_system]: simgrid::fsmod::FileSystem::get_file_systems_by_netzone(netzone)) {
+                for (auto const &partition: file_system->get_partitions()) {
+                    for (auto const *disk: partition->get_storage()->get_disks()) {
+                        fsmod_disks.insert(disk);
+                    }
+                }
             }
-        }
+            for (auto const *child: netzone->get_children()) {
+                collect_fsmod_disks(child);
+            }
+        };
+        collect_fsmod_disks(simgrid::s4u::Engine::get_instance()->get_netzone_root());
+
+        // Mount points of the disks managed by WRENCH on a host (a disk without a mount property is mounted at "/")
+        auto get_wrench_managed_disks = [&](const std::string &hostname) {
+            std::vector<std::string> mount_points;
+            for (auto const *disk: S4U_Simulation::get_host_or_vm_by_name(hostname)->get_disks()) {
+                if (fsmod_disks.find(disk) != fsmod_disks.end()) {
+                    continue;
+                }
+                const char *mount_point = disk->get_property("mount");
+                mount_points.emplace_back(mount_point ? mount_point : "/");
+            }
+            return mount_points;
+        };
 
         // Check Disk Capacities
         for (auto const &h: hostnames) {
-            auto disks = S4U_Simulation::getDisks(h);
-            for (auto const &d: disks) {
+            for (auto const &d: get_wrench_managed_disks(h)) {
                 S4U_Simulation::getDiskCapacity(h, d);
             }
         }
 
         // Check Disk Prefixness
         for (auto const &h: hostnames) {
-            auto disks = S4U_Simulation::getDisks(h);
+            auto disks = get_wrench_managed_disks(h);
             for (unsigned int i = 0; i < disks.size(); i++) {
                 for (unsigned int j = 0; j < disks.size(); j++) {
                     if (j == i) {
