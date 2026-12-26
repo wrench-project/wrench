@@ -2,8 +2,12 @@
 #
 # Usage: run_all_examples [executable_to_exclude1,executable_to_exclude2,....]
 
-#TO_ALWAYS_EXCLUDE="wrench-example-cloud-bag-of-tasks-energy"
 TO_ALWAYS_EXCLUDE=""
+
+# SimGrid's smpi_shared_malloc_partial() is unavailable on macOS.
+if [[ "$(uname -s)" == Darwin ]]; then
+    TO_ALWAYS_EXCLUDE="wrench-example-batch-mpi-action"
+fi
 
 TO_EXCLUDE="{$TO_ALWAYS_EXCLUDE},{$1}"
 
