@@ -11,6 +11,7 @@
 #include <wrench-dev.h>
 #include <wrench/util/UnitParser.h>
 
+#include <unordered_set>
 #include <iostream>
 #include <vector>
 #include <fstream>

@@ -72,8 +72,9 @@ find_package(FSMod REQUIRED)
 # Find nlohmann_json
 find_package(nlohmann_json)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 
 # build the version number
 set(WRENCH_VERSION_MAJOR "2")
